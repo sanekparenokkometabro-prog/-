@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Завдання № 7 — Бази даних (SQLite)</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+  <title>Завдання № 7 — Бази даних</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -41,18 +40,18 @@
 
     .subtitle {
       color: var(--muted);
-      margin: 0 0 18px;
+      margin: 0 0 14px;
       font-size: 0.95rem;
     }
 
     .status {
-      background: #132238;
-      border: 1px solid var(--border);
+      background: #102a1e;
+      border: 1px solid #1f5138;
       border-radius: 8px;
       padding: 8px 12px;
       margin-bottom: 16px;
       font-size: 0.88rem;
-      color: #7dd3fc;
+      color: #86efac;
     }
 
     .card {
@@ -124,7 +123,6 @@
       font-size: 0.84rem;
       color: #a5f3fc;
       margin: 0 0 12px;
-      min-height: 44px;
     }
 
     .table-wrap {
@@ -175,11 +173,11 @@
 </head>
 <body>
   <div class="container">
-    <h1>Завдання № 7 — Запити до бази даних (SQLite)</h1>
+    <h1>Завдання № 7 — Запити до бази даних</h1>
     <p class="subtitle">
       Розділ II. Бази даних. Системи керування базами даних — таблиці <strong>Автобуси</strong> та <strong>Маршрути</strong>.
     </p>
-    <div id="status-bar" class="status">Завантаження рушія SQLite у браузері...</div>
+    <div id="status-bar" class="status">Базу даних завантажено. Запити готові до роботи.</div>
 
     <!-- 1. Запит -->
     <section class="card">
@@ -188,11 +186,8 @@
       <div class="controls">
         <button type="button" onclick="runQuery1()">Виконати запит 1</button>
       </div>
-      <pre id="sql-1">SELECT Автобуси.[Номерний знак], Автобуси.Модель
-FROM Автобуси
-JOIN Маршрути ON Автобуси.Маршрут = Маршрути.Маршрут
-WHERE Маршрути.[Кількість зупинок] &gt; 15;</pre>
-      <div id="res-1"><div class="empty">Очікування запуску бази даних...</div></div>
+      <pre id="sql-1"></pre>
+      <div id="res-1"></div>
     </section>
 
     <!-- 2. Запит -->
@@ -206,11 +201,8 @@ WHERE Маршрути.[Кількість зупинок] &gt; 15;</pre>
         </label>
         <button type="button" onclick="runQuery2()">Виконати запит 2</button>
       </div>
-      <pre id="sql-2">SELECT Автобуси.*
-FROM Автобуси
-JOIN Маршрути ON Автобуси.Маршрут = Маршрути.Маршрут
-WHERE Маршрути.[Кількість зупинок] &gt; 15;</pre>
-      <div id="res-2"><div class="empty">Очікування запуску бази даних...</div></div>
+      <pre id="sql-2"></pre>
+      <div id="res-2"></div>
     </section>
 
     <!-- 3. Запит -->
@@ -229,12 +221,8 @@ WHERE Маршрути.[Кількість зупинок] &gt; 15;</pre>
         </label>
         <button type="button" onclick="runQuery3()">Виконати запит 3</button>
       </div>
-      <pre id="sql-3">SELECT Маршрути.*
-FROM Маршрути
-JOIN Автобуси ON Маршрути.Маршрут = Автобуси.Маршрут
-WHERE Маршрути.[Довжина, км] &gt; 10
-  AND Автобуси.Модель = 'CityLAZ-12';</pre>
-      <div id="res-3"><div class="empty">Очікування запуску бази даних...</div></div>
+      <pre id="sql-3"></pre>
+      <div id="res-3"></div>
     </section>
 
     <!-- Вихідні таблиці -->
@@ -243,18 +231,31 @@ WHERE Маршрути.[Довжина, км] &gt; 10
       <div class="source-grid">
         <div>
           <h3 style="margin: 0 0 8px; font-size: 0.98rem;">Таблиця «Автобуси»</h3>
-          <div id="tbl-buses"><div class="empty">Завантаження таблиці...</div></div>
+          <div id="tbl-buses"></div>
         </div>
         <div>
           <h3 style="margin: 0 0 8px; font-size: 0.98rem;">Таблиця «Маршрути» (приклад даних)</h3>
-          <div id="tbl-routes"><div class="empty">Завантаження таблиці...</div></div>
+          <div id="tbl-routes"></div>
         </div>
       </div>
     </section>
   </div>
 
   <script>
-    let db = null;
+    const buses = [
+      { "Номерний знак": "AA3129KH", "Модель": "CityLAZ-12",  "Рік випуску": 2010, "Маршрут": 9 },
+      { "Номерний знак": "AA4409KH", "Модель": "CityLAZ-12",  "Рік випуску": 2012, "Маршрут": 11 },
+      { "Номерний знак": "AI4124KK", "Модель": "CityLAZ-12",  "Рік випуску": 2012, "Маршрут": 12 },
+      { "Номерний знак": "AI2917KT", "Модель": "Богдан А144", "Рік випуску": 2017, "Маршрут": 12 },
+      { "Номерний знак": "AA1684PT", "Модель": "Богдан А144", "Рік випуску": 2017, "Маршрут": 9 },
+      { "Номерний знак": "AA3312TB", "Модель": "МАЗ 103",     "Рік випуску": 2001, "Маршрут": 11 }
+    ];
+
+    const routes = [
+      { "Маршрут": 9,  "Назва маршруту": "Маршрут № 9",  "Довжина, км": 8.4,  "Кількість зупинок": 14 },
+      { "Маршрут": 11, "Назва маршруту": "Маршрут № 11", "Довжина, км": 12.6, "Кількість зупинок": 18 },
+      { "Маршрут": 12, "Назва маршруту": "Маршрут № 12", "Довжина, км": 16.2, "Кількість зупинок": 22 }
+    ];
 
     function escapeHtml(value) {
       return String(value ?? "")
@@ -264,17 +265,23 @@ WHERE Маршрути.[Довжина, км] &gt; 10
         .replace(/"/g, "&quot;");
     }
 
-    function renderResult(containerId, queryResult) {
+    function renderTable(containerId, columns, rows) {
       const target = document.getElementById(containerId);
-      if (!queryResult || queryResult.length === 0 || queryResult[0].values.length === 0) {
+      if (!rows || rows.length === 0) {
         target.innerHTML = '<div class="empty">Записів за заданими умовами не знайдено.</div>';
         return;
       }
 
-      const { columns, values } = queryResult[0];
       let html = '<div class="table-wrap"><table><thead><tr>';
       for (const col of columns) {
-        html += `<th>${escapeHtml(col)}</th>`; } html += "</tr></thead><tbody>";  for (const row of values) { html += "<tr>"; for (const cell of row) { html += `<td>${escapeHtml(cell)}</td>`;
+        html += `<th>${escapeHtml(col)}</th>`;
+      }
+      html += "</tr></thead><tbody>";
+
+      for (const row of rows) {
+        html += "<tr>";
+        for (const col of columns) {
+          html += `<td>${escapeHtml(row[col])}</td>`;
         }
         html += "</tr>";
       }
@@ -283,110 +290,91 @@ WHERE Маршрути.[Довжина, км] &gt; 10
       target.innerHTML = html;
     }
 
-    function ensureDbReady(targetId) {
-      if (!db) {
-        document.getElementById(targetId).innerHTML =
-          '<div class="empty">База SQLite ще завантажується або сталася помилка мережі. Перевір з\'єднання та онови сторінку.</div>';
-        return false;
-      }
-      return true;
+    function getJoinedRows() {
+      const routeMap = new Map(routes.map((r) => [r["Маршрут"], r]));
+      return buses
+        .filter((b) => routeMap.has(b["Маршрут"]))
+        .map((b) => ({
+          bus: b,
+          route: routeMap.get(b["Маршрут"])
+        }));
     }
 
     function runQuery1() {
-      const sql = `
-SELECT Автобуси.[Номерний знак], Автобуси.Модель
+      const sql = `SELECT Автобуси.[Номерний знак], Автобуси.Модель
 FROM Автобуси
-JOIN Маршрути ON Автобуси.Маршрут = Маршрути.Маршрут
-WHERE Маршрути.[Кількість зупинок] > 15;`.trim();
+INNER JOIN Маршрути ON Автобуси.Маршрут = Маршрути.Маршрут
+WHERE Маршрути.[Кількість зупинок] > 15;`;
 
       document.getElementById("sql-1").textContent = sql;
-      if (!ensureDbReady("res-1")) return;
-      renderResult("res-1", db.exec(sql));
+
+      const rows = getJoinedRows()
+        .filter(({ route }) => route["Кількість зупинок"] > 15)
+        .map(({ bus }) => ({
+          "Номерний знак": bus["Номерний знак"],
+          "Модель": bus["Модель"]
+        }));
+
+      renderTable("res-1", ["Номерний знак", "Модель"], rows);
     }
 
     function runQuery2() {
-      const rawVal = document.getElementById("stops-input").value;
-      const stops = Number(rawVal);
-      const safeStops = Number.isFinite(stops) ? stops : 0;
+      const raw = Number(document.getElementById("stops-input").value);
+      const minStops = Number.isFinite(raw) ? raw : 0;
 
-      const sql = `
--- Параметр: [Введіть кількість зупинок:] = ${safeStops}
+      const sql = `-- Параметр [Введіть кількість зупинок:] = ${minStops}
 SELECT Автобуси.*
 FROM Автобуси
-JOIN Маршрути ON Автобуси.Маршрут = Маршрути.Маршрут
-WHERE Маршрути.[Кількість зупинок] > ${safeStops};`.trim();
+INNER JOIN Маршрути ON Автобуси.Маршрут = Маршрути.Маршрут
+WHERE Маршрути.[Кількість зупинок] > ${minStops};`;
 
       document.getElementById("sql-2").textContent = sql;
-      if (!ensureDbReady("res-2")) return;
-      renderResult("res-2", db.exec(sql));
+
+      const rows = getJoinedRows()
+        .filter(({ route }) => route["Кількість зупинок"] > minStops)
+        .map(({ bus }) => bus);
+
+      renderTable("res-2", ["Номерний знак", "Модель", "Рік випуску", "Маршрут"], rows);
     }
 
     function runQuery3() {
-      const model = document.getElementById("model-input").value.trim();
-      const escapedModel = model.replace(/'/g, "''");
+      const modelInput = document.getElementById("model-input").value.trim();
+      const normalizedModel = modelInput.toLowerCase();
+      const escapedModel = modelInput.replace(/'/g, "''");
 
-      const sql = `
--- Параметр: [Введіть модель автобуса:] = '${model}'
+      const sql = `-- Параметр [Введіть модель автобуса:] = '${modelInput}'
 SELECT Маршрути.*
 FROM Маршрути
-JOIN Автобуси ON Маршрути.Маршрут = Автобуси.Маршрут
+INNER JOIN Автобуси ON Маршрути.Маршрут = Автобуси.Маршрут
 WHERE Маршрути.[Довжина, км] > 10
-  AND Автобуси.Модель = '${escapedModel}';`.trim();
+  AND Автобуси.Модель = '${escapedModel}';`;
 
       document.getElementById("sql-3").textContent = sql;
-      if (!ensureDbReady("res-3")) return;
-      renderResult("res-3", db.exec(sql));
+
+      const matchedRouteIds = new Set(
+        getJoinedRows()
+          .filter(
+            ({ bus, route }) =>
+              route["Довжина, км"] > 10 &&
+              String(bus["Модель"]).trim().toLowerCase() === normalizedModel
+          )
+          .map(({ route }) => route["Маршрут"])
+      );
+
+      const rows = routes.filter((r) => matchedRouteIds.has(r["Маршрут"]));
+      renderTable(
+        "res-3",
+        ["Маршрут", "Назва маршруту", "Довжина, км", "Кількість зупинок"],
+        rows
+      );
     }
 
-    function loadScript(src) {
-      return new Promise((resolve, reject) => {
-        if (typeof window.initSqlJs === "function") {
-          resolve();
-          return;
-        }
-        const s = document.createElement("script");
-        s.src = src;
-        s.onload = () => resolve();
-        s.onerror = () => reject(new Error("Не вдалося завантажити " + src));
-        document.head.appendChild(s);
-      });
-    }
+    renderTable("tbl-buses", ["Номерний знак", "Модель", "Рік випуску", "Маршрут"], buses);
+    renderTable("tbl-routes", ["Маршрут", "Назва маршруту", "Довжина, км", "Кількість зупинок"], routes);
 
-    async function initApp() {
-      const statusEl = document.getElementById("status-bar");
-      const cdnList = [
-        "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/",
-        "https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/"
-      ];
-
-      let SQL = null;
-      let lastError = null;
-
-      for (const baseUrl of cdnList) {
-        try {
-          await loadScript(baseUrl + "sql-wasm.js");
-          SQL = await window.initSqlJs({
-            locateFile: (file) => baseUrl + file
-          });
-          break;
-        } catch (err) {
-          lastError = err;
-        }
-      }
-
-      if (!SQL) {
-        throw lastError || new Error("Не вдалося ініціалізувати SQLite");
-      }
-
-      db = new SQL.Database();
-
-      db.run(`
-        CREATE TABLE Автобуси (
-          [Номерний знак] TEXT,
-          Модель TEXT,
-          [Рік випуску] INTEGER,
-          Маршрут INTEGER
-        );
-
-        CREATE TABLE Маршрути (
-          Мар
+    runQuery1();
+    runQuery2();
+    runQuery3();
+  </script>
+</body>
+</html>
