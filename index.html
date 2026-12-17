@@ -13,7 +13,6 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --accent-2: #22c55e;
       --border: #334155;
     }
 
@@ -46,6 +45,16 @@
       font-size: 0.95rem;
     }
 
+    .status {
+      background: #132238;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 16px;
+      font-size: 0.88rem;
+      color: #7dd3fc;
+    }
+
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -69,7 +78,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      align-items: center;
+      align-items: flex-end;
       margin-bottom: 12px;
     }
 
@@ -81,7 +90,7 @@
       gap: 4px;
     }
 
-    input, select {
+    input {
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
@@ -115,6 +124,7 @@
       font-size: 0.84rem;
       color: #a5f3fc;
       margin: 0 0 12px;
+      min-height: 44px;
     }
 
     .table-wrap {
@@ -150,7 +160,10 @@
     .empty {
       color: var(--muted);
       font-size: 0.9rem;
-      padding: 10px 0;
+      padding: 10px 12px;
+      background: var(--card-2);
+      border-radius: 8px;
+      border: 1px solid var(--border);
     }
 
     .source-grid {
@@ -166,19 +179,23 @@
     <p class="subtitle">
       Розділ II. Бази даних. Системи керування базами даних — таблиці <strong>Автобуси</strong> та <strong>Маршрути</strong>.
     </p>
+    <div id="status-bar" class="status">Завантаження рушія SQLite у браузері...</div>
 
-    <!-- 1. Запрос -->
+    <!-- 1. Запит -->
     <section class="card">
       <h2>1. Номерні знаки та моделі автобусів (більше 15 зупинок)</h2>
       <p class="desc">Визначає номерні знаки та моделі автобусів, на маршрутах яких більше 15 зупинок.</p>
       <div class="controls">
         <button type="button" onclick="runQuery1()">Виконати запит 1</button>
       </div>
-      <pre id="sql-1"></pre>
-      <div id="res-1"></div>
+      <pre id="sql-1">SELECT Автобуси.[Номерний знак], Автобуси.Модель
+FROM Автобуси
+JOIN Маршрути ON Автобуси.Маршрут = Маршрути.Маршрут
+WHERE Маршрути.[Кількість зупинок] &gt; 15;</pre>
+      <div id="res-1"><div class="empty">Очікування запуску бази даних...</div></div>
     </section>
 
-    <!-- 2. Запрос -->
+    <!-- 2. Запит -->
     <section class="card">
       <h2>2. Параметризований запит: автобуси за кількістю зупинок</h2>
       <p class="desc">Визначає всю інформацію про автобуси, що курсують маршрутами, кількість зупинок на яких перевищує введену користувачем.</p>
@@ -189,11 +206,14 @@
         </label>
         <button type="button" onclick="runQuery2()">Виконати запит 2</button>
       </div>
-      <pre id="sql-2"></pre>
-      <div id="res-2"></div>
+      <pre id="sql-2">SELECT Автобуси.*
+FROM Автобуси
+JOIN Маршрути ON Автобуси.Маршрут = Маршрути.Маршрут
+WHERE Маршрути.[Кількість зупинок] &gt; 15;</pre>
+      <div id="res-2"><div class="empty">Очікування запуску бази даних...</div></div>
     </section>
 
-    <!-- 3. Запрос -->
+    <!-- 3. Запит -->
     <section class="card">
       <h2>3. Параметризований запит: маршрути &gt; 10 км за моделлю автобуса</h2>
       <p class="desc">Визначає всю інформацію про маршрути довжиною більше 10 км, на яких курсують автобуси введеної користувачем моделі.</p>
@@ -209,21 +229,25 @@
         </label>
         <button type="button" onclick="runQuery3()">Виконати запит 3</button>
       </div>
-      <pre id="sql-3"></pre>
-      <div id="res-3"></div>
+      <pre id="sql-3">SELECT Маршрути.*
+FROM Маршрути
+JOIN Автобуси ON Маршрути.Маршрут = Автобуси.Маршрут
+WHERE Маршрути.[Довжина, км] &gt; 10
+  AND Автобуси.Модель = 'CityLAZ-12';</pre>
+      <div id="res-3"><div class="empty">Очікування запуску бази даних...</div></div>
     </section>
 
-    <!-- Исходные таблицы -->
+    <!-- Вихідні таблиці -->
     <section class="card">
       <h2>Вихідні таблиці бази даних</h2>
       <div class="source-grid">
         <div>
           <h3 style="margin: 0 0 8px; font-size: 0.98rem;">Таблиця «Автобуси»</h3>
-          <div id="tbl-buses"></div>
+          <div id="tbl-buses"><div class="empty">Завантаження таблиці...</div></div>
         </div>
         <div>
           <h3 style="margin: 0 0 8px; font-size: 0.98rem;">Таблиця «Маршрути» (приклад даних)</h3>
-          <div id="tbl-routes"></div>
+          <div id="tbl-routes"><div class="empty">Завантаження таблиці...</div></div>
         </div>
       </div>
     </section>
@@ -259,6 +283,15 @@
       target.innerHTML = html;
     }
 
+    function ensureDbReady(targetId) {
+      if (!db) {
+        document.getElementById(targetId).innerHTML =
+          '<div class="empty">База SQLite ще завантажується або сталася помилка мережі. Перевір з\'єднання та онови сторінку.</div>';
+        return false;
+      }
+      return true;
+    }
+
     function runQuery1() {
       const sql = `
 SELECT Автобуси.[Номерний знак], Автобуси.Модель
@@ -267,6 +300,7 @@ JOIN Маршрути ON Автобуси.Маршрут = Маршрути.Ма
 WHERE Маршрути.[Кількість зупинок] > 15;`.trim();
 
       document.getElementById("sql-1").textContent = sql;
+      if (!ensureDbReady("res-1")) return;
       renderResult("res-1", db.exec(sql));
     }
 
@@ -283,6 +317,7 @@ JOIN Маршрути ON Автобуси.Маршрут = Маршрути.Ма
 WHERE Маршрути.[Кількість зупинок] > ${safeStops};`.trim();
 
       document.getElementById("sql-2").textContent = sql;
+      if (!ensureDbReady("res-2")) return;
       renderResult("res-2", db.exec(sql));
     }
 
@@ -296,8 +331,52 @@ SELECT Маршрути.*
 FROM Маршрути
 JOIN Автобуси ON Маршрути.Маршрут = Автобуси.Маршрут
 WHERE Маршрути.[Довжина, км] > 10
-  AND Автобуси.Модель = '${escapedModel}';`.trim();  document.getElementById("sql-3").textContent = sql; renderResult("res-3", db.exec(sql)); }  async function initApp() { const SQL = await initSqlJs({ locateFile: (file) => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${file}`
+  AND Автобуси.Модель = '${escapedModel}';`.trim();
+
+      document.getElementById("sql-3").textContent = sql;
+      if (!ensureDbReady("res-3")) return;
+      renderResult("res-3", db.exec(sql));
+    }
+
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        if (typeof window.initSqlJs === "function") {
+          resolve();
+          return;
+        }
+        const s = document.createElement("script");
+        s.src = src;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error("Не вдалося завантажити " + src));
+        document.head.appendChild(s);
       });
+    }
+
+    async function initApp() {
+      const statusEl = document.getElementById("status-bar");
+      const cdnList = [
+        "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/",
+        "https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/"
+      ];
+
+      let SQL = null;
+      let lastError = null;
+
+      for (const baseUrl of cdnList) {
+        try {
+          await loadScript(baseUrl + "sql-wasm.js");
+          SQL = await window.initSqlJs({
+            locateFile: (file) => baseUrl + file
+          });
+          break;
+        } catch (err) {
+          lastError = err;
+        }
+      }
+
+      if (!SQL) {
+        throw lastError || new Error("Не вдалося ініціалізувати SQLite");
+      }
 
       db = new SQL.Database();
 
@@ -310,21 +389,4 @@ WHERE Маршрути.[Довжина, км] > 10
         );
 
         CREATE TABLE Маршрути (
-          Маршрут INTEGER,
-          [Назва маршруту] TEXT,
-          [Довжина, км] REAL,
-          [Кількість зупинок] INTEGER
-        );
-
-        INSERT INTO Автобуси VALUES
-          ('AA3129KH', 'CityLAZ-12', 2010, 9),
-          ('AA4409KH', 'CityLAZ-12', 2012, 11),
-          ('AI4124KK', 'CityLAZ-12', 2012, 12),
-          ('AI2917KT', 'Богдан А144', 2017, 12),
-          ('AA1684PT', 'Богдан А144', 2017, 9),
-          ('AA3312TB', 'МАЗ 103', 2001, 11);
-
-        INSERT INTO Маршрути VALUES
-          (9,  'Маршрут № 9',  8.4,  14),
-          (11, 'Маршрут № 11', 12.6, 18),
-          (
+          Мар
